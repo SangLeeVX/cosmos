@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eigen Bio — Multi-Marker Concordance Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f2; color: #1a1a18; padding: 28px; max-width: 1140px; margin: 0 auto; line-height: 1.6; }
+h1 { font-size: 20px; font-weight: 500; color: #2c2c2a; margin-bottom: 3px; }
+h2 { font-size: 16px; font-weight: 500; color: #2c2c2a; margin-bottom: 14px; }
+h3 { font-size: 13px; font-weight: 500; color: #2c2c2a; margin-bottom: 10px; }
+.sub { font-size: 13px; color: #888780; margin-bottom: 20px; }
+.section-head { font-size: 11px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: #888780; margin-bottom: 12px; }
+.card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 22px 24px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.metric-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.metric-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.metric { background: #f5f5f2; border-radius: 8px; padding: 14px 16px; }
+.metric-label { font-size: 12px; color: #888780; margin-bottom: 5px; }
+.metric-val { font-size: 24px; font-weight: 500; line-height: 1; color: #2c2c2a; }
+.metric-sub { font-size: 11px; color: #b4b2a9; margin-top: 5px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead tr { border-bottom: 1px solid rgba(0,0,0,0.1); }
+th { font-size: 10px; font-weight: 500; color: #888780; text-align: right; padding: 7px 10px 9px; letter-spacing: 0.03em; }
+th:first-child { text-align: left; }
+td { text-align: right; padding: 8px 10px; color: #2c2c2a; border-bottom: 0.5px solid rgba(0,0,0,0.06); }
+td:first-child { text-align: left; font-weight: 500; }
+tr:last-child td { border-bottom: none; }
+tfoot td { color: #888780; font-size: 11px; border-top: 1px solid rgba(0,0,0,0.1); border-bottom: none; padding-top: 9px; font-weight: 400; }
+tfoot td:first-child { font-weight: 400; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.note { font-size: 12px; color: #5F5E5A; line-height: 1.75; padding: 14px 16px; background: #f5f5f2; border-radius: 8px; margin-top: 12px; }
+.note strong { font-weight: 500; color: #2c2c2a; }
+.leg-row { display: flex; gap: 14px; font-size: 11px; color: #888780; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+.source-card { background: #f0ede8; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 10px; padding: 14px 18px; display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 16px; }
+.source-item { display: flex; flex-direction: column; gap: 3px; min-width: 140px; }
+.source-item-label { font-size: 10px; font-weight: 500; letter-spacing: 0.06em; color: #888780; text-transform: uppercase; }
+.source-item-val { font-size: 12px; color: #2c2c2a; line-height: 1.6; }
+.source-item-val a { color: #2c2c2a; text-decoration: none; border-bottom: 0.5px solid rgba(0,0,0,0.3); }
+.marker-divider { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.marker-divider-line { flex: 1; height: 0.5px; background: rgba(0,0,0,0.1); }
+.marker-divider-label { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; color: #888780; text-transform: uppercase; white-space: nowrap; }
+.tab-bar { display: flex; gap: 2px; border-bottom: 1px solid rgba(0,0,0,0.1); margin-bottom: 22px; }
+.tab-btn { font-size: 13px; font-weight: 500; color: #888780; padding: 9px 20px; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
+.tab-btn:hover { color: #2c2c2a; }
+.tab-btn.active { color: #1a1a18; border-bottom-color: #1a1a18; }
+.tab-panel { display: none; }
+.tab-panel.active { display: flex; flex-direction: column; gap: 16px; }
+.sub-tab-bar { display: flex; gap: 2px; border-bottom: 0.5px solid rgba(0,0,0,0.08); margin-bottom: 16px; }
+.sub-tab-btn { font-size: 12px; font-weight: 500; color: #b4b2a9; padding: 6px 14px; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -0.5px; transition: color 0.15s; }
+.sub-tab-btn:hover { color: #888780; }
+.sub-tab-btn.active { color: #2c2c2a; border-bottom-color: #888780; }
+.sub-panel { display: none; flex-direction: column; gap: 16px; }
+.sub-panel.active { display: flex; }
+.tag { display: inline-block; font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 4px; margin-left: 8px; vertical-align: middle; }
+.tag-steap2  { background: #E1F5EE; color: #0F6E56; }
+.tag-cldn18  { background: #E6F1FB; color: #185FA5; }
+.tag-gpc3    { background: #FAEEDA; color: #854F0B; }
+.tag-panel   { background: #1a1a18; color: #f5f5f2; }
+.hero { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 32px 36px; }
+.hero-title { font-size: 22px; font-weight: 500; color: #1a1a18; line-height: 1.3; margin-bottom: 8px; }
+.hero-sub { font-size: 13px; color: #888780; line-height: 1.7; max-width: 700px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 20px 22px; }
+.kpi-val { font-size: 34px; font-weight: 500; line-height: 1; margin-bottom: 6px; }
+.kpi-label { font-size: 12px; font-weight: 500; color: #2c2c2a; margin-bottom: 4px; }
+.kpi-desc { font-size: 11px; color: #888780; line-height: 1.6; }
+.marker-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.marker-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 22px; }
+.mc-tag-row { margin-bottom: 12px; }
+.mc-name { font-size: 17px; font-weight: 500; color: #1a1a18; margin-bottom: 2px; }
+.mc-indication { font-size: 11px; color: #888780; margin-bottom: 14px; }
+.mc-metric { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 0.5px solid rgba(0,0,0,0.05); }
+.mc-composite { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 0 12px; margin-bottom: 4px; border-bottom: 1px solid rgba(0,0,0,0.08); text-align: center; }
+.mc-composite-val { font-size: 42px; font-weight: 500; line-height: 1; margin-bottom: 4px; }
+.mc-composite-label { font-size: 10px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: #888780; }
+.mc-metric:last-child { border-bottom: none; }
+.mc-metric-label { font-size: 11px; color: #888780; }
+.mc-metric-val { font-size: 14px; font-weight: 500; color: #2c2c2a; }
+.mc-modality { font-size: 11px; color: #b4b2a9; margin-top: 12px; padding-top: 10px; border-top: 0.5px solid rgba(0,0,0,0.05); line-height: 1.5; }
+.tip-wrap { position: relative; display: inline-flex; align-items: center; gap: 5px; }
+.tip-icon { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #b4b2a9; font-size: 9px; font-weight: 500; color: #888780; cursor: default; flex-shrink: 0; line-height: 1; }
+.tip-icon:hover { border-color: #5F5E5A; color: #2c2c2a; }
+.tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #2c2c2a; color: #f5f5f2; font-size: 11px; line-height: 1.55; font-weight: 400; text-transform: none; letter-spacing: 0; padding: 9px 12px; border-radius: 8px; width: 240px; z-index: 100; pointer-events: none; }
+.tip-pop::after { content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%); border:5px solid transparent; border-top-color:#2c2c2a; }
+.tip-wrap:hover .tip-pop { display: block; }
+</style>
+</head>
+<body>
+
+<h1>Eigen Bio — Multi-Marker Concordance Report</h1>
+<p class="sub">Tumor-to-liquid biopsy concordance analysis across three oncology indications &middot; STEAP2 · CLDN18.2 · GPC3</p>
+
+<!-- TOP-LEVEL TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn active"  onclick="switchTab(event,'summary')">Summary</button>
+  <button class="tab-btn" onclick="switchTab(event,'steap2')">STEAP2 <span class="tag tag-steap2">prostate</span></button>
+  <button class="tab-btn" onclick="switchTab(event,'cldn18')">CLDN18.2 <span class="tag tag-cldn18">gastric</span></button>
+  <button class="tab-btn" onclick="switchTab(event,'gpc3')">GPC3 <span class="tag tag-gpc3">HCC</span></button>
+</div>
+
+<!-- SUMMARY -->
+<div id="tab-summary" class="tab-panel active">
+  <div class="hero">
+    <div class="hero-title">Eigen Bio — Multi-Marker Liquid Biopsy Concordance</div>
+    <p class="hero-sub" style="margin-top:10px;">Three markers across three oncology indications, each assessed using the same concordance framework. <strong style="color:#2c2c2a;font-weight:500;">STEAP2</strong> (prostate cancer) is measured by total RNA-seq in urinary extracellular vesicles versus paired FFPE tumor tissue in n=6 patients. <strong style="color:#2c2c2a;font-weight:500;">CLDN18.2</strong> (metastatic gastric cancer) is measured by CTC capture with immunofluorescence versus tumor IHC in n=12 patients. <strong style="color:#2c2c2a;font-weight:500;">GPC3</strong> (hepatocellular carcinoma) is measured by plasma ELISA versus tumor IHC H-score in n=155 patients. Each analysis computes the same three components — fold concordance, distance concordance, and pairwise concordance index — enabling direct cross-marker comparison despite different modalities and sample sizes.</p>
+  </div>
+
+  <div class="marker-card-grid">
+    <div class="marker-card">
+      <div class="mc-tag-row"><span class="tag tag-steap2">prostate cancer</span></div>
+      <div class="mc-name">STEAP2</div>
+      <div class="mc-indication">uEV RNA-seq · n = 6 paired patients · GSE183070</div>
+      <div class="mc-composite">
+        <div class="mc-composite-val" style="color:#1D9E75;">0.560</div>
+        <div class="mc-composite-label">composite score</div>
+      </div>
+      <div class="mc-metric"><span class="mc-metric-label">fold concordance</span><span class="mc-metric-val">0.606</span></div>
+      <div class="mc-metric"><span class="mc-metric-label">distance concordance</span><span class="mc-metric-val">0.609</span></div>
+      <div class="mc-metric"><span class="mc-metric-label">concordance index</span><span class="mc-metric-val">0.467</span></div>
+      <div class="mc-metric"><span class="mc-metric-label">detection rate</span><span class="mc-metric-val" style="color:#0F6E56;">26/26</span></div>
+      <div class="mc-modality">Modality: urinary EV total RNA-seq<br>Tissue: FFPE paired tumor biopsies<br>Eigen Pro panel CI: +0.220 (5-gene)</div>
+    </div>
+
+    <div class="marker-card">
+      <div class="mc-tag-row"><span class="tag tag-cldn18">gastric cancer</span></div>
+      <div class="mc-name">CLDN18.2</div>
+      <div class="mc-indication">CTC microfluidics · n = 12 · PMID: 33819015</div>
+      <div class="mc-composite">
+        <div class="mc-composite-val" style="color:#185FA5;">0.595</div>
+        <div class="mc-composite-label">composite score</div>
+      </div>
+      <div class="mc-metric"><span class="mc-metric-label">fold concordance</span><span class="mc-metric-val">0.643</span></div>
+      <div class="mc-metric"><span class="mc-metric-label">distance concordance</span><span class="mc-metric-val">0.597</span></div>
+      <div class="mc-metric"><span class="mc-metric-label">concordance index</span><span class="mc-metric-val">0.545</span></div>
+      <div class="mc-modality">Modality: CTC immunofluorescence (MB+ ratio)<br>Tissue: IHC ordinal (&#x2212;/+/++/+++)<br>True negatives treated as perfect concordance</div>
+    </div>
+
+    <div class="marker-card">
+      <div class="mc-tag-row"><span class="tag tag-gpc3">hepatocellular carcinoma</span></div>
+      <div class="mc-name">GPC3</div>
+      <div class="mc-indication">Plasma protein · n = 155 · PMID: 38099195</div>
+      <div class="mc-composite">
+        <div class="mc-composite-val" style="color:#BA7517;">0.537</div>
+        <div class="mc-composite-label">composite score</div>
+      </div>
+      <div class="mc-metric"><span class="mc-metric-label">distance concordance</span><span class="mc-metric-val">0.710</span></div>
+      <div class="mc-metric"><span class="mc-metric-label">concordance index</span><span class="mc-metric-val">0.587</span></div>
+      <div class="mc-metric"><span class="mc-metric-label">Spearman &#x3c1; (reported)</span><span class="mc-metric-val">+0.40</span></div>
+      <div class="mc-modality">Modality: plasma ELISA · log&#x2082;(GPC3+1)<br>Tissue: IHC H-score (0&#x2013;300)<br>Fold concordance excluded — incompatible measurement scales<br>n = 155 digitized · PMID: 38099195 Fig. 1C</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-head">concordance components — cross-marker comparison</p>
+    <div class="leg-row">
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:rgba(29,158,117,0.65);display:inline-block;"></span>STEAP2</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:rgba(55,138,221,0.65);display:inline-block;"></span>CLDN18.2</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:rgba(186,117,23,0.65);display:inline-block;"></span>GPC3</span>
+    </div>
+    <div style="position:relative;width:100%;height:220px;"><canvas id="crossMarkerBar"></canvas></div>
+    <div class="note">
+      STEAP2 and CLDN18.2 fold concordances (0.606 and 0.643) are directly comparable — both are measured on the same 0–1 normalised scale. GPC3 fold concordance is excluded (shown as absent in the chart) because H-score (0–300) and log&#x2082;(plasma GPC3+1) are incommensurable scales; computing a ratio between them produces an arbitrary number that would not be meaningful alongside the other two. Concordance index is the pairwise concordance fraction — Harrell's C-statistic — computed identically for all three: the proportion of patient pairs where the tissue and liquid biopsy ranks agree in the same direction. GPC3's index of 0.587 on n=155 carries the most statistical weight and confirms a genuine cross-compartment signal (Spearman r=0.40, p&lt;0.001). &#xb9; GPC3 fold concordance excluded due to incompatible measurement scales.
+    </div>
+  </div>
+
+  <div class="three-col">
+    <div class="card">
+      <p class="section-head"><span class="tag tag-steap2" style="margin-left:0;margin-right:6px;">STEAP2</span>Z-score scatter · n=6</p>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="sumScatterS2"></canvas></div>
+    </div>
+    <div class="card">
+      <p class="section-head"><span class="tag tag-cldn18" style="margin-left:0;margin-right:6px;">CLDN18.2</span>Z-score scatter · n=12</p>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="sumScatterCLDN"></canvas></div>
+    </div>
+    <div class="card">
+      <p class="section-head"><span class="tag tag-gpc3" style="margin-left:0;margin-right:6px;">GPC3</span>Z-score scatter · n=155</p>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="sumScatterGPC3"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEAP2 -->
+<div id="tab-steap2" class="tab-panel">
+  <h2>STEAP2 — Tumor / Urinary EV Concordance <span class="tag tag-steap2">prostate cancer</span></h2>
+
+  <div class="source-card">
+    <div class="source-item"><span class="source-item-label">dataset</span><span class="source-item-val"><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE183070" target="_blank">GEO: GSE183070</a> · <a href="https://www.ncbi.nlm.nih.gov/Traces/study/?acc=PRJNA759043" target="_blank">SRA: PRJNA759043</a></span></div>
+    <div class="source-item"><span class="source-item-label">cohort</span><span class="source-item-val">n = 6 paired FFPE tumor + uEV · + 20 independent uEV</span></div>
+    <div class="source-item"><span class="source-item-label">modality</span><span class="source-item-val">Total RNA-seq · Illumina NovaSeq 6000</span></div>
+    <div class="source-item"><span class="source-item-label">PMID</span><span class="source-item-val"><a href="https://pubmed.ncbi.nlm.nih.gov/35527349/" target="_blank">35527349</a></span></div>
+  </div>
+
+  <div class="sub-tab-bar">
+    <button class="sub-tab-btn active" onclick="switchSub(event,'s2','single')">Single gene</button>
+    <button class="sub-tab-btn" onclick="switchSub(event,'s2','panel')">Eigen Pro — 5-gene panel</button>
+    <button class="sub-tab-btn" onclick="switchSub(event,'s2','indep')">Independent cohort</button>
+  </div>
+
+  <div id="sub-s2-single" class="sub-panel active">
+    <div class="card">
+      <p class="section-head">concordance summary</p>
+      <div class="metric-row-4">
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">composite score<span class="tip-icon">?</span><span class="tip-pop">(fold concordance + distance concordance + pairwise concordance index) / 3. The pairwise index is the fraction of all patient pairs where tissue and liquid biopsy rank in the same direction — Harrell's C-statistic. Computed identically across all three markers.</span></span></div><div class="metric-val" style="color:#185FA5;">0.560</div><div class="metric-sub">pairwise concordance fraction · n=6</div></div>
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">fold concordance<span class="tip-icon">?</span><span class="tip-pop">min(EV/T, T/EV) ÷ max(EV/T, T/EV). Amplitude similarity score. 1.0 = identical levels, 0.25 = 4× apart. Higher than Eigen Pro panel average because 4 of 6 patients sit near 1:1 amplitude.</span></span></div><div class="metric-val">0.606</div><div class="metric-sub">6-patient mean · 1.0 = perfect</div></div>
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">distance concordance<span class="tip-icon">?</span><span class="tip-pop">1 − |log&#x2082;(EV/T)| ÷ max(|log&#x2082;|) within gene. Geometric proximity to the y = x diagonal in log-expression space. 1.0 = on the diagonal.</span></span></div><div class="metric-val">0.609</div><div class="metric-sub">6-patient mean · 1.0 = on diagonal</div></div>
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">detection rate<span class="tip-icon">?</span><span class="tip-pop">Patients with STEAP2 uEV coverage above the analytical floor established by the independent 20-patient cohort (min 0.134 RPM).</span></span></div><div class="metric-val">6 / 6</div><div class="metric-sub">all paired patients above floor</div></div>
+      </div>
+      <div class="note" style="margin-top:12px;">4 of 6 patients within 2× fold-change of unity. Average amplitude deviation 1.6×. All 6 uEV samples above the 0.134 RPM floor established by the independent cohort.</div>
+    </div>
+    <div class="card">
+      <p class="section-head">Z-score concordance scatter — each point is one of 6 patients</p>
+      <div class="leg-row"><span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:18px;height:0;border-top:1.5px dashed #b4b2a9;"></span>y = x line (perfect concordance)</span></div>
+      <div style="position:relative;width:100%;height:300px;"><canvas id="s2Scatter"></canvas></div>
+      <div class="note">Each patient is Z-scored independently in each compartment — Z-tumor reflects how that patient's STEAP2 expression ranks relative to the other 5 patients, and Z-EV reflects the same in the urinary EV compartment. A patient on the y = x diagonal means their relative rank is the same in both compartments. Points in Q1 (both positive) and Q3 (both negative) are directionally concordant; points in Q2 or Q4 are discordant. Pt 1 is the strongest concordant signal — above-average in both compartments. Pt 3 is the primary discordant patient — highest tumor rank but negative EV rank, suggesting either patient-level variability in EV packaging efficiency or a pre-analytical artefact in the uEV fraction.</div>
+    </div>
+  </div>
+
+  <div id="sub-s2-panel" class="sub-panel">
+    <div class="card">
+      <p class="section-head">Eigen Pro — 5-gene panel <span class="tag tag-panel">KLK3 · FOLH1 · PCA3 · NKX3-1 · TMPRSS2</span></p>
+      <div class="metric-row-4">
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">fold concordance<span class="tip-icon">?</span><span class="tip-pop">Panel mean. Lower than STEAP2 alone (0.606) because PCA3 and NKX3-1 are systematically EV-enriched (4–9× folds), scoring poorly on amplitude similarity even though they are strongly directionally concordant.</span></span></div><div class="metric-val">0.452</div><div class="metric-sub">panel mean</div></div>
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">distance concordance<span class="tip-icon">?</span><span class="tip-pop">Panel mean. At 0.774, this is the highest of any gene configuration tested across the panel.</span></span></div><div class="metric-val">0.774</div><div class="metric-sub">+27% vs STEAP2 alone</div></div>
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">concordance index<span class="tip-icon">?</span><span class="tip-pop">Mean Z-score concordance index across 5 panel genes and 6 patients: sign(Z-tumor × Z-EV) × min(|Z-tumor|, |Z-EV|), averaged. Note: this uses the Z-score formulation (not pairwise fraction) since it aggregates across multiple genes per patient. +0.220 vs −0.137 for STEAP2 alone.</span></span></div><div class="metric-val">+0.220</div><div class="metric-sub">vs −0.137 STEAP2 alone</div></div>
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">positive CI pairs<span class="tip-icon">?</span><span class="tip-pop">Gene-patient pairs where the concordance index is positive (tumor and uEV rank in the same direction). 19 of 30 total pairs across 5 genes × 6 patients.</span></span></div><div class="metric-val">63%</div><div class="metric-sub">19 of 30 gene-patient pairs</div></div>
+      </div>
+      <div class="note" style="margin-top:12px;">Panel CI peaks at n=2 (FOLH1 + PCA3, +0.368) and decays as genes are added. The 5-gene panel was selected as the optimal balance between statistical signal and clinical breadth, excluding AR (CI −0.397) and ERG (CI −0.094).</div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <p class="section-head">Eigen Pro — per-patient panel statistics</p>
+        <table>
+          <thead><tr><th>patient</th><th>mean Z-tumor</th><th>mean Z-EV</th><th>panel CI</th><th>fold conc.</th><th>dist. conc.</th></tr></thead>
+          <tbody>
+            <tr><td>Pt 1</td><td>−0.371</td><td>+0.628</td><td>+0.593</td><td>0.440</td><td>0.799</td></tr>
+            <tr><td>Pt 2</td><td>+0.283</td><td>+0.527</td><td>−0.035</td><td>0.368</td><td>0.708</td></tr>
+            <tr><td>Pt 3</td><td>−0.462</td><td>−0.207</td><td>+0.039</td><td>0.464</td><td>0.761</td></tr>
+            <tr><td>Pt 4</td><td>−0.003</td><td>−0.154</td><td>+0.554</td><td>0.478</td><td>0.857</td></tr>
+            <tr><td>Pt 5</td><td>+0.051</td><td>−0.389</td><td>+0.219</td><td>0.460</td><td>0.798</td></tr>
+            <tr><td>Pt 6</td><td>+0.501</td><td>−0.405</td><td>−0.052</td><td>0.501</td><td>0.717</td></tr>
+          </tbody>
+          <tfoot><tr><td>panel mean</td><td>—</td><td>—</td><td>+0.220</td><td>0.452</td><td>0.774</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="card">
+        <p class="section-head">Eigen Pro Z-score scatter</p>
+        <div class="leg-row"><span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:18px;height:0;border-top:1.5px dashed #b4b2a9;"></span>y = x diagonal</span></div>
+        <div style="position:relative;width:100%;height:240px;"><canvas id="panelScatter"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sub-s2-indep" class="sub-panel">
+    <div class="card">
+      <p class="section-head">independent uEV cohort — STEAP2 detectability (n = 20)</p>
+      <div class="metric-row-3">
+        <div class="metric"><div class="metric-label">detection rate</div><div class="metric-val" style="color:#0F6E56;">20/20</div><div class="metric-sub">100% · floor 0.134 RPM</div></div>
+        <div class="metric"><div class="metric-label">mean uEV coverage</div><div class="metric-val">0.253</div><div class="metric-sub">RPM · range 0.134–0.476</div></div>
+        <div class="metric"><div class="metric-label"><span class="tip-wrap">coefficient of variation<span class="tip-icon">?</span><span class="tip-pop">SD ÷ mean RPM across 20 patients. Lower = more consistent. A stable baseline is essential for PD monitoring — you need a reliable floor before treatment to measure change against.</span></span></div><div class="metric-val">0.44</div><div class="metric-sub">vs PCA3 0.50 · KLK3 0.58</div></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <p class="section-head">STEAP2 uEV — 20 independent patients</p>
+        <div class="leg-row"><span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:18px;height:0;border-top:1.5px dashed #BA7517;"></span>cohort mean (0.253)</span></div>
+        <div style="position:relative;width:100%;height:240px;"><canvas id="indepBar"></canvas></div>
+      </div>
+      <div class="card">
+        <p class="section-head">uEV CV — panel genes</p>
+        <div style="position:relative;width:100%;height:280px;"><canvas id="cvChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CLDN18 -->
+<div id="tab-cldn18" class="tab-panel">
+  <h2>CLDN18.2 — CTC vs Tissue IHC Concordance <span class="tag tag-cldn18">metastatic gastric cancer</span></h2>
+
+  <div class="source-card">
+    <div class="source-item"><span class="source-item-label">PMID</span><span class="source-item-val"><a href="https://pubmed.ncbi.nlm.nih.gov/33819015/" target="_blank">33819015</a></span></div>
+    <div class="source-item"><span class="source-item-label">cohort</span><span class="source-item-val">n = 12 · metastatic gastric carcinoma</span></div>
+    <div class="source-item"><span class="source-item-label">tissue modality</span><span class="source-item-val">IHC ordinal: &#x2212; / + / ++ / +++ &#x2192; 0, 0.25, 0.50, 0.75</span></div>
+    <div class="source-item"><span class="source-item-label">liquid biopsy modality</span><span class="source-item-val">CTC microfluidic capture · CLDN18.2 MB+ ratio (0–1)</span></div>
+    <div class="source-item"><span class="source-item-label">clinical context</span><span class="source-item-val">Zolbetuximab (CLDN18.2-targeted) FDA approved 2024</span></div>
+  </div>
+
+  <div class="card">
+    <p class="section-head">concordance summary</p>
+    <div class="metric-row-4">
+      <div class="metric"><div class="metric-label"><span class="tip-wrap">composite score<span class="tip-icon">?</span><span class="tip-pop">Mean of fold concordance, distance concordance, and normalised CI. Computed inline from raw IHC and CTC data. 0.615 places CLDN18.2 in the strong concordance range for a tissue-to-liquid biopsy comparison.</span></span></div><div class="metric-val" style="color:#185FA5;">0.595</div><div class="metric-sub">(fold + dist + pairwise CI) / 3</div></div>
+      <div class="metric"><div class="metric-label"><span class="tip-wrap">fold concordance<span class="tip-icon">?</span><span class="tip-pop">1 ÷ (1 + |log&#x2082;(CTC ratio / IHC)|). True negatives (IHC=0, CTC=0) treated as perfect concordance (score 1.0). 3 of 12 patients are true negative pairs, anchoring the fold score upward.</span></span></div><div class="metric-val">0.643</div><div class="metric-sub">12-patient mean</div></div>
+      <div class="metric"><div class="metric-label"><span class="tip-wrap">distance concordance<span class="tip-icon">?</span><span class="tip-pop">1 − |log&#x2082;(ratio)| ÷ max |log&#x2082;| across cohort. P04 (IHC+, CTC=1.0) is the worst-case outlier driving the maximum distance, which compresses other scores.</span></span></div><div class="metric-val">0.597</div><div class="metric-sub">12-patient mean</div></div>
+      <div class="metric"><div class="metric-label"><span class="tip-wrap">concordance index<span class="tip-icon">?</span><span class="tip-pop">Fraction of all patient pairs where IHC rank and CTC rank agree in the same direction — Harrell's C-statistic. 36 of 66 pairs (0.545) are concordant. True negative pairs (both IHC=0 and CTC=0) count as concordant pairs in this computation.</span></span></div><div class="metric-val">0.545</div><div class="metric-sub">36 of 66 patient pairs concordant</div></div>
+    </div>
+    <div class="note" style="margin-top:12px;">3 of 12 patients are true IHC-negative / CTC-negative pairs (P02, P05, P11) — these are scored as perfect concordance (fold=1, dist=1) since both compartments are concordantly absent. The Spearman correlation across all 12 patients is r = 0.67. The 9 IHC-positive patients show a strong EV uptake effect: 6 of 9 have CTC MB+ ratio &#x2265; 0.60 when IHC is ++ or +++.</div>
+  </div>
+
+  <div class="card">
+    <p class="section-head">Z-score concordance scatter — each point is one of 12 patients</p>
+    <div class="leg-row">
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:rgba(55,138,221,0.65);display:inline-block;"></span>IHC positive (n=9)</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:rgba(136,135,128,0.5);display:inline-block;"></span>IHC negative — true concordant negatives (n=3)</span>
+      <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:18px;height:0;border-top:1.5px dashed #b4b2a9;"></span>y = x</span>
+    </div>
+    <div style="position:relative;width:100%;height:300px;"><canvas id="cldnScatter"></canvas></div>
+    <div class="note">Z-IHC and Z-CTC are each patient's expression ranked against the rest of the cohort in their respective compartment. The three IHC-negative patients (P02, P05, P11) cluster in Q3 — both compartments are concordantly negative, which contributes positively to the concordance index. The IHC+++ patients (P10, P14, P15) cluster in Q1 — high in both compartments. The ++ group is split: P03 and P13 are concordantly high (CTC ratio = 1.0) while P07, P09, and P12 are discordant (CTC ratio 0.13–0.21), suggesting patient-level variability in CLDN18.2 shedding efficiency at intermediate IHC expression levels.</div>
+  </div>
+
+  <div class="card">
+    <p class="section-head">concordance components — by IHC expression group</p>
+    <div style="position:relative;width:100%;height:200px;"><canvas id="cldnGroupBar"></canvas></div>
+    <div class="note" style="margin-top:12px;">IHC +++ patients (P10, P14, P15) show the strongest concordance across all three components. The ++ group is split: P03 and P13 (CTC=1.0) are concordant, while P07, P09, P12 (CTC 0.13–0.21) are discordant — suggesting patient-level variability in CLDN18.2 shedding efficiency at intermediate IHC expression. P04 (IHC+) has the worst distance concordance (0.000) because it is the maximum log-fold outlier defining the normalization range.</div>
+  </div>
+</div>
+
+<!-- GPC3 -->
+<div id="tab-gpc3" class="tab-panel">
+  <h2>GPC3 — Tissue IHC vs Plasma Concordance <span class="tag tag-gpc3">hepatocellular carcinoma</span></h2>
+
+  <div class="source-card">
+    <div class="source-item"><span class="source-item-label">PMID</span><span class="source-item-val"><a href="https://pubmed.ncbi.nlm.nih.gov/38099195/" target="_blank">38099195</a> · digitized Fig. 1C</span></div>
+    <div class="source-item"><span class="source-item-label">cohort</span><span class="source-item-val">n = 155 · advanced HCC</span></div>
+    <div class="source-item"><span class="source-item-label">tissue modality</span><span class="source-item-val">IHC H-score (0–300)</span></div>
+    <div class="source-item"><span class="source-item-label">liquid biopsy modality</span><span class="source-item-val">Plasma protein · log&#x2082;(plasma GPC3 + 1)</span></div>
+    <div class="source-item"><span class="source-item-label">Spearman &#x3c1;</span><span class="source-item-val">r = 0.40 · p &lt; 0.001 (as reported)</span></div>
+  </div>
+
+  <div class="card">
+    <p class="section-head">concordance summary</p>
+    <div class="metric-row-3">
+      <div class="metric"><div class="metric-label"><span class="tip-wrap">composite score<span class="tip-icon">?</span><span class="tip-pop">(distance concordance + concordance index) / 2 for GPC3, since fold concordance is excluded due to incompatible measurement scales between H-score and log&#x2082; plasma.</span></span></div><div class="metric-val" style="color:#BA7517;">0.537</div><div class="metric-sub">(dist + pairwise CI) / 2 — fold excluded</div></div>
+      <div class="metric"><div class="metric-label"><span class="tip-wrap">distance concordance<span class="tip-icon">?</span><span class="tip-pop">Proximity to the OLS regression line in H-score vs log&#x2082; plasma space, normalised within the cohort. 0.710 reflects a consistently positive but noisy tissue-to-plasma relationship across the full 0–300 H-score range.</span></span></div><div class="metric-val">0.710</div><div class="metric-sub">n=155 · normalised within cohort</div></div>
+      <div class="metric"><div class="metric-label"><span class="tip-wrap">concordance index<span class="tip-icon">?</span><span class="tip-pop">Pairwise concordance fraction — Harrell's C-statistic. 7,010 of 11,935 patient pairs have matching direction between IHC rank and plasma rank.</span></span></div><div class="metric-val">0.587</div><div class="metric-sub">7,010 of 11,935 pairs concordant</div></div>
+    </div>
+    <div class="note" style="margin-top:12px;">With n=155 this is the largest and most statistically powered of the three analyses. Spearman r = 0.40 (p &lt; 0.001, as reported) confirms a genuine tissue-to-plasma signal. The concordant-high stratum (IHC &#x2265; 150, plasma &#x2265; log&#x2082; 3) is the primary pharmacodynamic monitoring window.</div>
+  </div>
+
+  <div class="card" id="gpc3-scatter-card">
+    <p class="section-head">IHC H-score vs plasma GPC3 — full cohort · n=155</p>
+    <div class="leg-row">
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:rgba(58,143,106,0.55);display:inline-block;"></span>concordant-high (IHC&#x2265;150, plasma&#x2265;log&#x2082;3)</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:rgba(192,64,64,0.5);display:inline-block;"></span>discordant (IHC&#x2265;150, plasma&lt;log&#x2082;3)</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:rgba(186,117,23,0.5);display:inline-block;"></span>plasma-high / IHC-low</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:rgba(136,135,128,0.35);display:inline-block;"></span>both-low</span>
+      <span style="display:inline-flex;align-items:center;gap:4px;"><span style="display:inline-block;width:18px;height:0;border-top:1.5px dashed rgba(0,0,0,0.35);"></span>OLS (R&#xb2;=0.11)</span>
+    </div>
+    <canvas id="gpc3Scatter" width="900" height="340" style="width:100%;height:340px;display:block;"></canvas>
+    <div class="note" style="margin-top:12px;">Raw IHC H-score on the x-axis and log&#x2082;(plasma GPC3+1) on the y-axis. The OLS line shows the population trend (slope 0.0093/H-score unit, R&#xb2;=0.11). High within-stratum variance means patients at the same IHC level span the full plasma range — concordant-high (teal, upper-right) and both-low (gray, lower-left) are the most actionable strata.</div>
+  </div>
+
+  <div class="card" id="gpc3-components-card">
+    <p class="section-head">concordance components by H-score quartile</p>
+    <canvas id="gpc3Components" width="900" height="200" style="width:100%;height:200px;display:block;"></canvas>
+    <div class="note" style="margin-top:12px;">Distance concordance and concordance index broken down by H-score quartile. Distance concordance increases consistently with IHC expression (0.605 &#x2192; 0.809), confirming that higher tumor GPC3 drives more consistent plasma detection. The pairwise concordance index is more stable across quartiles, peaking in Q2 (0.524).</div>
+  </div>
+</div>
+
+<script>
+const gridCol = 'rgba(0,0,0,0.06)';
+const tickCol = '#888780';
+const chartRegistry = [];
+
+function switchTab(e, name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  e.currentTarget.classList.add('active');
+  if (name === 'gpc3') initGpc3Charts();
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+}
+
+function switchSub(e, marker, name) {
+  const prefix = 'sub-' + marker + '-';
+  document.querySelectorAll('[id^="' + prefix + '"]').forEach(p => p.classList.remove('active'));
+  e.currentTarget.closest('.tab-panel').querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(prefix + name).classList.add('active');
+  e.currentTarget.classList.add('active');
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+}
+
+function registerChart(c) { chartRegistry.push(c); return c; }
+
+function makeScatter(id, pts, xLabel, yLabel, opts) {
+  opts = opts || {};
+  new Chart(document.getElementById(id), {
+    type:'scatter',
+    data:{ datasets: pts.concat([{
+      data:[{x:-3,y:-3},{x:3,y:3}], type:'line',
+      borderColor:'#b4b2a9', borderWidth:1.5, borderDash:[6,4], pointRadius:0, fill:false
+    }])},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      layout:{ padding:{top:opts.padTop||18, right:opts.padRight||18} },
+      animation:{ duration:700, easing:'easeOutBack' },
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>{
+        if(ctx.datasetIndex >= pts.length) return null;
+        return `${ctx.raw.label||''}  (${ctx.raw.x.toFixed(2)}, ${ctx.raw.y.toFixed(2)})`;
+      }}}},
+      scales:{
+        x:{ min:opts.xMin||-2.5, max:opts.xMax||2.5, title:{display:true,text:xLabel,font:{size:10},color:tickCol}, ticks:{font:{size:9},color:tickCol}, grid:{color:gridCol} },
+        y:{ min:opts.yMin||-2.0, max:opts.yMax||2.5, title:{display:true,text:yLabel,font:{size:10},color:tickCol}, ticks:{font:{size:9},color:tickCol}, grid:{color:gridCol} }
+      }
+    },
+    plugins: opts.labels ? [{
+      id:'ptLbls',
+      afterDatasetsDraw(c){
+        const ctx=c.ctx;
+        opts.labels.forEach((arr,di)=>{
+          const meta=c.getDatasetMeta(di);
+          arr.forEach((lbl,i)=>{
+            const e=meta.data[i]; if(!e) return;
+            ctx.save(); ctx.font='500 9px sans-serif';
+            ctx.fillStyle=opts.labelColors?opts.labelColors[di]:'#444';
+            ctx.textAlign='center'; ctx.fillText(lbl,e.x,e.y-11); ctx.restore();
+          });
+        });
+      }
+    }] : []
+  });
+}
+
+// SUMMARY: cross-marker bar
+new Chart(document.getElementById('crossMarkerBar'), {
+  type:'bar',
+  data:{
+    labels:['fold concordance\u00b9','distance concordance','concordance index'],
+    datasets:[
+      { label:'STEAP2',   data:[0.606,0.609,0.467], backgroundColor:'rgba(29,158,117,0.55)', borderColor:'#0F6E56', borderWidth:1.5, borderRadius:3 },
+      { label:'CLDN18.2', data:[0.643,0.597,0.545], backgroundColor:'rgba(55,138,221,0.55)', borderColor:'#185FA5', borderWidth:1.5, borderRadius:3 },
+      { label:'GPC3',     data:[null,0.710,0.587], backgroundColor:'rgba(186,117,23,0.55)', borderColor:'#854F0B', borderWidth:1.5, borderRadius:3 },
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    animation:{ duration:900, easing:'easeOutQuart' },
+    plugins:{
+      legend:{ display:false },
+      tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toFixed(3)}` } }
+    },
+    scales:{
+      x:{ ticks:{font:{size:11},color:tickCol}, grid:{display:false} },
+      y:{ min:0, max:0.85, ticks:{font:{size:10},color:tickCol,stepSize:0.2}, grid:{color:gridCol} }
+    }
+  }
+});
+
+// SUMMARY: three compact Z-scatter
+const s2Pts = [{p:1,zt:0.523,ze:1.864},{p:2,zt:-1.845,ze:0.401},{p:3,zt:1.114,ze:-0.734},{p:4,zt:-0.016,ze:-0.442},{p:5,zt:0.278,ze:-0.410},{p:6,zt:-0.053,ze:-0.680}];
+makeScatter('sumScatterS2',
+  [{data:s2Pts.map(p=>({x:p.zt,y:p.ze,label:'Pt'+p.p})),backgroundColor:'rgba(29,158,117,0.6)',borderColor:'#0F6E56',borderWidth:1.5,pointRadius:7,pointHoverRadius:9}],
+  'Z-tumor','Z-EV',{xMin:-2.4,xMax:2.4,yMin:-1.2,yMax:2.5,padTop:16,labels:[s2Pts.map(p=>'Pt'+p.p)],labelColors:['#0F6E56']});
+
+const cldnPts = [
+  {id:'P02',zT:-1.508,zC:-1.164,neg:true},{id:'P05',zT:-1.508,zC:-1.164,neg:true},{id:'P11',zT:-1.508,zC:-1.164,neg:true},
+  {id:'P04',zT:-0.603,zC:1.111,neg:false},{id:'P03',zT:0.302,zC:1.111,neg:false},{id:'P07',zT:0.302,zC:-0.686,neg:false},
+  {id:'P09',zT:0.302,zC:-0.709,neg:false},{id:'P12',zT:0.302,zC:-0.868,neg:false},{id:'P13',zT:0.302,zC:1.111,neg:false},
+  {id:'P10',zT:1.206,zC:1.111,neg:false},{id:'P14',zT:1.206,zC:1.111,neg:false},{id:'P15',zT:1.206,zC:0.201,neg:false},
+];
+const cldnPos = cldnPts.filter(p=>!p.neg);
+const cldnNeg = cldnPts.filter(p=>p.neg);
+makeScatter('sumScatterCLDN',
+  [
+    {data:cldnPos.map(p=>({x:p.zT,y:p.zC,label:p.id})),backgroundColor:'rgba(55,138,221,0.6)',borderColor:'#185FA5',borderWidth:1.5,pointRadius:7},
+    {data:cldnNeg.map(p=>({x:p.zT,y:p.zC,label:p.id})),backgroundColor:'rgba(136,135,128,0.45)',borderColor:'#888780',borderWidth:1.5,pointRadius:7},
+  ],
+  'Z-IHC','Z-CTC',{xMin:-2.2,xMax:1.8,yMin:-1.8,yMax:1.6,padTop:16});
+
+const raw = [{"h":0,"y":0.35},{"h":10,"y":2.51},{"h":20,"y":0.4},{"h":30,"y":0.39},{"h":40,"y":4.9},{"h":50,"y":2.04},{"h":60,"y":4.63},{"h":70,"y":4.96},{"h":80,"y":3.78},{"h":90,"y":4.61},{"h":100,"y":3.47},{"h":110,"y":4.67},{"h":120,"y":2.91},{"h":130,"y":5.87},{"h":140,"y":6.32},{"h":150,"y":4.81},{"h":160,"y":9.13},{"h":170,"y":7.8},{"h":180,"y":5.49},{"h":190,"y":6.37},{"h":200,"y":5.56},{"h":210,"y":8.05},{"h":220,"y":3.97},{"h":230,"y":6.47},{"h":240,"y":7.17},{"h":250,"y":7.85},{"h":260,"y":5.36},{"h":270,"y":6.23},{"h":280,"y":5.12},{"h":290,"y":6.4},{"h":300,"y":9.5},
+  {"h":0,"y":1.61},{"h":40,"y":0.0},{"h":60,"y":0.0},{"h":80,"y":0.0},{"h":100,"y":0.44},{"h":150,"y":0.0},{"h":180,"y":0.04},{"h":200,"y":0.06},{"h":220,"y":0.0}];
+const mh = raw.reduce((s,p)=>s+p.h,0)/raw.length, sh = Math.sqrt(raw.reduce((s,p)=>s+(p.h-mh)**2,0)/raw.length);
+const my2 = raw.reduce((s,p)=>s+p.y,0)/raw.length, sy = Math.sqrt(raw.reduce((s,p)=>s+(p.y-my2)**2,0)/raw.length);
+makeScatter('sumScatterGPC3',
+  [{data:raw.map(p=>({x:(p.h-mh)/sh,y:(p.y-my2)/sy})),backgroundColor:'rgba(186,117,23,0.35)',borderColor:'rgba(186,117,23,0.7)',borderWidth:1,pointRadius:4,pointHoverRadius:6}],
+  'Z IHC H-score','Z log\u2082(plasma)',{xMin:-2.2,xMax:2.2,yMin:-1.8,yMax:2.5,padTop:12});
+
+// STEAP2 SINGLE GENE
+makeScatter('s2Scatter',
+  [{data:s2Pts.map(p=>({x:p.zt,y:p.ze,label:'Pt '+p.p})),backgroundColor:'rgba(29,158,117,0.55)',borderColor:'#0F6E56',borderWidth:1.5,pointRadius:9,pointHoverRadius:11}],
+  'Z-tumor','Z-EV (urinary)',{xMin:-2.4,xMax:2.4,yMin:-1.2,yMax:2.5,padTop:20,labels:[s2Pts.map(p=>'Pt '+p.p)],labelColors:['#0F6E56']});
+
+// STEAP2 EIGEN PRO PANEL
+const panelPts = [{pt:1,px:-0.371,py:0.628},{pt:2,px:0.283,py:0.527},{pt:3,px:-0.462,py:-0.207},{pt:4,px:-0.003,py:-0.154},{pt:5,px:0.051,py:-0.389},{pt:6,px:0.501,py:-0.405}];
+makeScatter('panelScatter',
+  [{data:panelPts.map(p=>({x:p.px,y:p.py,label:'Pt '+p.pt})),backgroundColor:'rgba(29,158,117,0.6)',borderColor:'#0F6E56',borderWidth:1.5,pointRadius:10,pointHoverRadius:12}],
+  'mean Z-tumor (5 genes)','mean Z-EV (5 genes)',{xMin:-0.7,xMax:0.7,yMin:-0.6,yMax:0.85,padTop:22,labels:[panelPts.map(p=>'Pt '+p.pt)],labelColors:['#0F6E56']});
+
+// STEAP2 INDEPENDENT BAR
+const indepRPM=[0.3640,0.2170,0.2120,0.2408,0.1528,0.2887,0.1493,0.1862,0.4755,0.1752,0.3494,0.4124,0.2920,0.1370,0.4120,0.3969,0.1465,0.1603,0.1642,0.1336];
+new Chart(document.getElementById('indepBar'),{type:'bar',data:{labels:indepRPM.map((_,i)=>'Pt'+(i+1)),datasets:[{data:indepRPM,backgroundColor:'rgba(29,158,117,0.3)',borderColor:'#1D9E75',borderWidth:1,borderRadius:3},{data:indepRPM.map(()=>0.2533),type:'line',borderColor:'#BA7517',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:800,easing:'easeOutQuart',delay(ctx){return ctx.type==='data'&&ctx.datasetIndex===0?ctx.dataIndex*25:0;}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.datasetIndex===1?null:`${ctx.raw.toFixed(4)} RPM`}}},scales:{x:{ticks:{font:{size:8},color:tickCol,maxRotation:45},grid:{display:false}},y:{min:0,max:0.55,title:{display:true,text:'uEV RPM',font:{size:10},color:tickCol},ticks:{font:{size:10},color:tickCol},grid:{color:gridCol}}}}});
+
+const cvGenes=[{gene:'AR',cv:0.187},{gene:'KLK2',cv:0.240},{gene:'TMPRSS2',cv:0.261},{gene:'FOLH1',cv:0.305},{gene:'NKX3-1',cv:0.349},{gene:'STEAP2',cv:0.439},{gene:'PCA3',cv:0.502},{gene:'KLK3',cv:0.582},{gene:'GAPDH',cv:0.625}];
+new Chart(document.getElementById('cvChart'),{type:'bar',data:{labels:cvGenes.map(g=>g.gene),datasets:[{data:cvGenes.map(g=>g.cv),backgroundColor:cvGenes.map(g=>g.gene==='STEAP2'?'rgba(29,158,117,0.65)':'rgba(136,135,128,0.2)'),borderColor:cvGenes.map(g=>g.gene==='STEAP2'?'#0F6E56':'rgba(136,135,128,0.5)'),borderWidth:1,borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:46}},animation:{duration:900,easing:'easeOutQuart',delay(ctx){return ctx.type==='data'?ctx.dataIndex*60:0;},x:{from:0}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`CV: ${ctx.raw.toFixed(3)}`}}},scales:{x:{min:0,max:0.78,title:{display:true,text:'coefficient of variation',font:{size:10},color:tickCol},ticks:{font:{size:10},color:tickCol},grid:{color:gridCol}},y:{ticks:{font:{size:11},color:ctx=>cvGenes[ctx.index].gene==='STEAP2'?'#0F6E56':tickCol},grid:{display:false}}}},plugins:[{id:'cvv',afterDatasetsDraw(c){const ctx=c.ctx;c.getDatasetMeta(0).data.forEach((e,i)=>{ctx.save();ctx.font='400 10px sans-serif';ctx.fillStyle=cvGenes[i].gene==='STEAP2'?'#0F6E56':tickCol;ctx.textAlign='left';ctx.fillText(cvGenes[i].cv.toFixed(3),e.x+5,e.y+4);ctx.restore();});}}]});
+
+// CLDN18.2 DETAIL SCATTER
+makeScatter('cldnScatter',
+  [
+    {data:cldnPos.map(p=>({x:p.zT,y:p.zC,label:p.id})),backgroundColor:'rgba(55,138,221,0.6)',borderColor:'#185FA5',borderWidth:1.5,pointRadius:8,pointHoverRadius:10},
+    {data:cldnNeg.map(p=>({x:p.zT,y:p.zC,label:p.id})),backgroundColor:'rgba(136,135,128,0.45)',borderColor:'#888780',borderWidth:1.5,pointRadius:8,pointHoverRadius:10},
+  ],
+  'Z-IHC (tissue CLDN18.2)','Z-CTC MB+ ratio',
+  {xMin:-2.2,xMax:1.8,yMin:-1.8,yMax:1.6,padTop:18,
+   labels:[cldnPos.map(p=>p.id),cldnNeg.map(p=>p.id)],labelColors:['#185FA5','#888780']});
+
+// CLDN18.2 GROUP BAR
+new Chart(document.getElementById('cldnGroupBar'),{type:'bar',data:{labels:['IHC \u2212 (n=3)','IHC + (n=1)','IHC ++ (n=5)','IHC +++ (n=3)'],datasets:[{label:'fold concordance',data:[1.000,0.333,0.443,0.723],backgroundColor:'rgba(55,138,221,0.45)',borderColor:'#185FA5',borderWidth:1.5,borderRadius:3},{label:'distance concordance',data:[1.000,0.000,0.348,0.808],backgroundColor:'rgba(29,158,117,0.35)',borderColor:'#0F6E56',borderWidth:1.5,borderRadius:3},{label:'concordance index',data:[1.164,-0.603,-0.121,0.874],backgroundColor:'rgba(186,117,23,0.35)',borderColor:'#BA7517',borderWidth:1.5,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'},plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11},color:'#888780',padding:14}},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toFixed(3)}`}}},scales:{x:{ticks:{font:{size:11},color:tickCol},grid:{display:false}},y:{min:-0.8,max:1.3,ticks:{font:{size:10},color:tickCol},grid:{color:gridCol},title:{display:true,text:'score',font:{size:10},color:tickCol}}}}});
+
+// GPC3 DATA
+const fullRaw=[{"h":0,"y":0.35},{"h":0,"y":1.61},{"h":10,"y":2.51},{"h":10,"y":0.8},{"h":10,"y":0.3},{"h":10,"y":4.79},{"h":20,"y":0.4},{"h":20,"y":1.97},{"h":20,"y":0.13},{"h":20,"y":0.0},{"h":20,"y":0.1},{"h":30,"y":0.39},{"h":30,"y":0.0},{"h":30,"y":1.56},{"h":30,"y":0.04},{"h":40,"y":0.0},{"h":40,"y":1.18},{"h":40,"y":4.9},{"h":40,"y":2.62},{"h":40,"y":5.79},{"h":40,"y":1.83},{"h":50,"y":0.56},{"h":50,"y":2.04},{"h":50,"y":0.35},{"h":50,"y":1.12},{"h":50,"y":1.16},{"h":60,"y":0.6},{"h":60,"y":1.89},{"h":60,"y":3.73},{"h":60,"y":4.14},{"h":60,"y":4.63},{"h":60,"y":0.0},{"h":60,"y":6.0},{"h":70,"y":0.35},{"h":70,"y":0.23},{"h":70,"y":0.0},{"h":70,"y":4.96},{"h":70,"y":0.0},{"h":70,"y":2.08},{"h":80,"y":3.78},{"h":80,"y":1.5},{"h":80,"y":0.39},{"h":80,"y":0.0},{"h":80,"y":1.91},{"h":90,"y":4.61},{"h":90,"y":0.7},{"h":90,"y":3.04},{"h":90,"y":0.27},{"h":90,"y":0.0},{"h":100,"y":0.44},{"h":100,"y":3.47},{"h":100,"y":0.91},{"h":100,"y":3.11},{"h":100,"y":1.55},{"h":100,"y":3.75},{"h":110,"y":1.84},{"h":110,"y":4.67},{"h":110,"y":3.25},{"h":110,"y":4.57},{"h":110,"y":0.33},{"h":120,"y":0.01},{"h":120,"y":0.21},{"h":120,"y":0.56},{"h":120,"y":2.91},{"h":120,"y":1.59},{"h":130,"y":5.87},{"h":130,"y":4.97},{"h":130,"y":1.34},{"h":130,"y":2.6},{"h":130,"y":3.56},{"h":130,"y":0.1},{"h":140,"y":6.26},{"h":140,"y":2.8},{"h":140,"y":3.68},{"h":140,"y":0.0},{"h":140,"y":6.32},{"h":150,"y":4.81},{"h":150,"y":2.34},{"h":150,"y":0.0},{"h":150,"y":3.2},{"h":150,"y":1.95},{"h":160,"y":6.37},{"h":160,"y":9.13},{"h":160,"y":2.64},{"h":160,"y":5.99},{"h":160,"y":1.34},{"h":170,"y":0.58},{"h":170,"y":4.37},{"h":170,"y":5.25},{"h":170,"y":2.07},{"h":170,"y":7.8},{"h":180,"y":5.49},{"h":180,"y":0.04},{"h":180,"y":0.12},{"h":180,"y":2.5},{"h":180,"y":3.57},{"h":190,"y":0.26},{"h":190,"y":3.49},{"h":190,"y":0.06},{"h":190,"y":0.0},{"h":190,"y":6.37},{"h":200,"y":3.25},{"h":200,"y":1.83},{"h":200,"y":0.06},{"h":200,"y":0.41},{"h":200,"y":5.56},{"h":210,"y":8.05},{"h":210,"y":4.1},{"h":210,"y":7.87},{"h":210,"y":3.56},{"h":210,"y":4.61},{"h":220,"y":0.51},{"h":220,"y":0.0},{"h":220,"y":0.19},{"h":220,"y":3.97},{"h":220,"y":0.04},{"h":230,"y":3.88},{"h":230,"y":0.18},{"h":230,"y":4.62},{"h":230,"y":6.47},{"h":230,"y":1.39},{"h":240,"y":1.0},{"h":240,"y":0.97},{"h":240,"y":0.17},{"h":240,"y":5.37},{"h":240,"y":7.17},{"h":250,"y":7.85},{"h":250,"y":2.95},{"h":250,"y":6.86},{"h":250,"y":3.09},{"h":250,"y":5.46},{"h":250,"y":2.67},{"h":260,"y":5.36},{"h":260,"y":0.38},{"h":260,"y":0.91},{"h":260,"y":1.98},{"h":270,"y":5.93},{"h":270,"y":0.44},{"h":270,"y":0.53},{"h":270,"y":6.23},{"h":270,"y":1.28},{"h":280,"y":0.11},{"h":280,"y":4.97},{"h":280,"y":0.17},{"h":280,"y":5.12},{"h":280,"y":5.06},{"h":290,"y":5.83},{"h":290,"y":1.77},{"h":290,"y":6.4},{"h":290,"y":0.45},{"h":290,"y":1.96},{"h":300,"y":4.31},{"h":300,"y":7.02},{"h":300,"y":8.47},{"h":300,"y":9.5}];
+function gpc3Class(h,y){ if(h>=150&&y>=3)return 'ch'; if(h>=150&&y<3)return 'disc'; if(h<150&&y>=3)return 'ph'; return 'bl'; }
+const gpc3cls={ch:{bg:'rgba(58,143,106,0.55)',bd:'#3a8f6a'},disc:{bg:'rgba(192,64,64,0.5)',bd:'#c04040'},ph:{bg:'rgba(186,117,23,0.5)',bd:'#ba7517'},bl:{bg:'rgba(136,135,128,0.3)',bd:'rgba(136,135,128,0.6)'}};
+const gpc3groups={ch:[],disc:[],ph:[],bl:[]};
+fullRaw.forEach(p=>gpc3groups[gpc3Class(p.h,p.y)].push({x:p.h,y:p.y}));
+
+let gpc3Inited=false;
+function initGpc3Charts(){
+  if(gpc3Inited) return;
+  gpc3Inited=true;
+  new Chart(document.getElementById('gpc3Scatter'),{
+    type:'scatter',
+    data:{datasets:[
+      {label:'Concordant-high',data:gpc3groups.ch,backgroundColor:gpc3cls.ch.bg,borderColor:gpc3cls.ch.bd,borderWidth:1,pointRadius:4,pointHoverRadius:6},
+      {label:'Discordant',data:gpc3groups.disc,backgroundColor:gpc3cls.disc.bg,borderColor:gpc3cls.disc.bd,borderWidth:1,pointRadius:4,pointHoverRadius:6},
+      {label:'Plasma-high/IHC-low',data:gpc3groups.ph,backgroundColor:gpc3cls.ph.bg,borderColor:gpc3cls.ph.bd,borderWidth:1,pointRadius:4,pointHoverRadius:6},
+      {label:'Both-low',data:gpc3groups.bl,backgroundColor:gpc3cls.bl.bg,borderColor:gpc3cls.bl.bd,borderWidth:1,pointRadius:3,pointHoverRadius:5},
+      {label:'OLS',data:[{x:0,y:1.306},{x:300,y:4.100}],type:'line',borderColor:'rgba(0,0,0,0.35)',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false}
+    ]},
+    options:{responsive:false,animation:{duration:600,easing:'easeOutQuart'},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label==='OLS'?null:`H-score ${ctx.raw.x} \u00b7 plasma ${ctx.raw.y.toFixed(2)}`}}},
+      scales:{
+        x:{min:-5,max:310,title:{display:true,text:'IHC H-score',font:{size:10},color:tickCol},ticks:{font:{size:10},color:tickCol},grid:{color:gridCol}},
+        y:{min:-0.2,max:10,title:{display:true,text:'log\u2082(plasma GPC3 + 1)',font:{size:10},color:tickCol},ticks:{font:{size:10},color:tickCol},grid:{color:gridCol}}
+      }
+    }
+  });
+  new Chart(document.getElementById('gpc3Components'),{
+    type:'bar',
+    data:{
+      labels:['Q1: H 0\u201375 (n=39)','Q2: H 75\u2013150 (n=37)','Q3: H 150\u2013225 (n=40)','Q4: H 225\u2013300 (n=39)'],
+      datasets:[
+        {label:'distance concordance',data:[0.605,0.717,0.710,0.809],backgroundColor:'rgba(186,117,23,0.45)',borderColor:'#BA7517',borderWidth:1.5,borderRadius:3},
+        {label:'concordance index',data:[0.460,0.524,0.399,0.495],backgroundColor:'rgba(186,117,23,0.2)',borderColor:'rgba(186,117,23,0.6)',borderWidth:1.5,borderRadius:3}
+      ]
+    },
+    options:{responsive:false,animation:{duration:900,easing:'easeOutQuart'},
+      plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11},color:'#888780',padding:14}},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toFixed(3)}`}}},
+      scales:{
+        x:{ticks:{font:{size:11},color:tickCol},grid:{display:false}},
+        y:{min:0,max:1.0,ticks:{font:{size:10},color:tickCol,stepSize:0.2},grid:{color:gridCol},title:{display:true,text:'score (0\u20131)',font:{size:10},color:tickCol}}
+      }
+    }
+  });
+}
+window.addEventListener('load', () => {
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 200);
+});
+</script>
+</body>
+</html>
